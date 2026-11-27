@@ -1,0 +1,954 @@
+<!DOCTYPE html>
+<html lang="am" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bemni AI Studio</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              400: '#818cf8',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+              900: '#312e81',
+              950: '#1e1b4b',
+            },
+            darkbg: '#05070e',
+            panel: '#0b0f19',
+            panelBorder: 'rgba(255, 255, 255, 0.08)'
+          }
+        }
+      }
+    }
+  </script>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+Ethiopic:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans Ethiopic', -apple-system, sans-serif;
+      background-color: #05070e;
+    }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #05070e; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #6366f1; }
+
+    .glass-panel {
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .glass-card {
+      background: rgba(22, 30, 46, 0.65);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .bemni-3d-title {
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      background: linear-gradient(135deg, #ffffff 0%, #c7d2fe 40%, #818cf8 70%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow:
+        0 1px 0 #4338ca,
+        0 2px 0 #3730a3,
+        0 3px 0 #312e81,
+        0 4px 0 #1e1b4b,
+        0 10px 25px rgba(99, 102, 241, 0.5),
+        0 20px 45px rgba(56, 189, 248, 0.35);
+    }
+
+    .bemni-3d-box {
+      transform: perspective(1000px) rotateX(8deg) rotateY(-4deg);
+      transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .bemni-3d-box:hover {
+      transform: perspective(1000px) rotateX(0deg) rotateY(0deg) scale(1.04);
+    }
+
+    .orb-glow {
+      box-shadow:
+        0 0 30px rgba(99, 102, 241, 0.6),
+        0 0 60px rgba(56, 189, 248, 0.4),
+        inset 0 0 20px rgba(255, 255, 255, 0.5);
+    }
+
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-anim {
+      animation: slideUp 0.3s ease-out forwards;
+    }
+
+    .timeline-track-bg {
+      background-image: linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px);
+      background-size: 20px 100%;
+    }
+  </style>
+</head>
+<body class="text-slate-100 h-screen flex flex-col overflow-hidden select-none" onclick="closeAllDropdowns(event)">
+
+  <header class="h-12 glass-panel border-b border-panelBorder flex items-center justify-between px-3 md:px-5 z-30 flex-shrink-0" onclick="event.stopPropagation()">
+    <div class="flex items-center gap-2 md:gap-3">
+      <button onclick="toggleSidebar(event)" class="p-2 hover:bg-slate-800/80 rounded-xl text-slate-300 hover:text-white transition" title="Toggle Menu">
+        <i class="fa-solid fa-bars text-base"></i>
+      </button>
+
+      <div class="relative">
+        <button onclick="toggleThinkingMenu(event)" id="thinkingMenuBtn" class="flex items-center gap-2 bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-panelBorder px-3 py-1.5 rounded-xl text-xs font-semibold transition">
+          <i class="fa-solid fa-brain text-brand-400 text-sm"></i>
+          <span id="currentThinkingLabel" class="truncate max-w-[120px] sm:max-w-none">Standard Reasoning</span>
+          <i class="fa-solid fa-chevron-down text-[10px] text-slate-400"></i>
+        </button>
+
+        <div id="thinkingMenu" class="absolute top-11 left-0 glass-panel border border-panelBorder rounded-2xl p-1.5 w-64 shadow-2xl flex flex-col gap-1 hidden z-50" onclick="event.stopPropagation()">
+          <button onclick="selectThinkingMode('standard', 'Standard Reasoning', event)" class="thinking-opt-btn active p-2.5 rounded-xl hover:bg-slate-800/80 text-left transition flex items-start gap-2.5">
+            <i class="fa-solid fa-bolt text-amber-400 mt-0.5 text-xs"></i>
+            <div>
+              <p class="text-xs font-bold text-white">Standard Reasoning</p>
+              <p class="text-[10px] text-slate-400">Direct, fast, and balanced AI answers</p>
+            </div>
+          </button>
+
+          <button onclick="selectThinkingMode('deep', 'Deep Thinking Mode', event)" class="thinking-opt-btn p-2.5 rounded-xl hover:bg-slate-800/80 text-left transition flex items-start gap-2.5">
+            <i class="fa-solid fa-brain text-brand-400 mt-0.5 text-xs"></i>
+            <div>
+              <p class="text-xs font-bold text-white">Deep Thinking Mode</p>
+              <p class="text-[10px] text-slate-400">In-depth multi-layered analytical engine</p>
+            </div>
+          </button>
+
+          <button onclick="selectThinkingMode('stepbystep', 'Step-by-Step Analysis', event)" class="thinking-opt-btn p-2.5 rounded-xl hover:bg-slate-800/80 text-left transition flex items-start gap-2.5">
+            <i class="fa-solid fa-list-check text-emerald-400 mt-0.5 text-xs"></i>
+            <div>
+              <p class="text-xs font-bold text-white">Step-by-Step Analysis</p>
+              <p class="text-[10px] text-slate-400">Structured sequential breakdown</p>
+            </div>
+          </button>
+
+          <button onclick="selectThinkingMode('multiagent', 'Multi-Agent Synthesis', event)" class="thinking-opt-btn p-2.5 rounded-xl hover:bg-slate-800/80 text-left transition flex items-start gap-2.5">
+            <i class="fa-solid fa-diagram-project text-purple-400 mt-0.5 text-xs"></i>
+            <div>
+              <p class="text-xs font-bold text-white">Multi-Agent Synthesis</p>
+              <p class="text-[10px] text-slate-400">Combines core & studio agent insights</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="text-[10px] font-bold text-brand-400 bg-brand-950/80 border border-brand-800/60 px-2.5 py-1 rounded-full uppercase tracking-wider">
+        Bemni v3.5
+      </span>
+    </div>
+  </header>
+
+  <div class="flex-1 flex overflow-hidden relative">
+    <aside id="sidebar" class="w-64 glass-panel border-r border-panelBorder flex flex-col transition-all duration-300 z-40 absolute md:relative inset-y-0 left-0 -translate-x-full md:translate-x-0 shadow-2xl md:shadow-none" onclick="event.stopPropagation()">
+      <div class="p-3 border-b border-panelBorder flex items-center justify-between">
+        <span class="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">Main Menu</span>
+        <button onclick="toggleSidebar(event)" class="md:hidden text-slate-400 hover:text-white p-1">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-3 space-y-5">
+        <div>
+          <button onclick="createNewPage()" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white text-xs px-3.5 py-2.5 rounded-xl font-bold shadow-lg shadow-brand-600/25 transition">
+            <i class="fa-solid fa-plus text-[11px]"></i>
+            <span>+ New Page</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="text-[10px] font-bold text-brand-400 uppercase tracking-widest mb-2 px-2 flex justify-between">
+            <span>Main Part</span>
+            <span class="text-slate-500">Core</span>
+          </div>
+          <nav class="space-y-1">
+            <button onclick="switchView('chat', this)" id="nav-chat" class="nav-btn active w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-white bg-brand-600 shadow-lg shadow-brand-600/20 transition">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-comments text-base"></i>
+                <span>Chat Interface</span>
+              </div>
+              <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <div class="text-[10px] font-bold text-brand-400 uppercase tracking-widest mb-2 px-2 flex justify-between">
+            <span>Sub Main Part</span>
+            <span class="text-slate-500">Studios</span>
+          </div>
+          <nav class="space-y-1">
+            <button onclick="switchView('photo', this)" id="nav-photo" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-wand-magic-sparkles text-emerald-400 text-sm"></i>
+                <span>Photo Studio</span>
+              </div>
+              <span class="text-[9px] bg-slate-800 text-emerald-300 px-1.5 py-0.5 rounded-md border border-slate-700">Canvas</span>
+            </button>
+
+            <button onclick="switchView('video', this)" id="nav-video" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-film text-purple-400 text-sm"></i>
+                <span>Video Studio</span>
+              </div>
+              <span class="text-[9px] bg-slate-800 text-purple-300 px-1.5 py-0.5 rounded-md border border-slate-700">Multi-Track</span>
+            </button>
+
+            <button onclick="switchView('voice', this)" id="nav-voice" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-microphone text-amber-400 text-sm"></i>
+                <span>Voice Studio</span>
+              </div>
+              <span class="text-[9px] bg-slate-800 text-amber-300 px-1.5 py-0.5 rounded-md border border-slate-700">TTS</span>
+            </button>
+
+            <button onclick="switchView('map', this)" id="nav-map" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-map-location-dot text-rose-400 text-sm"></i>
+                <span>Google Map Studio</span>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+            </button>
+
+            <button onclick="switchView('settings', this)" id="nav-settings" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium text-slate-300 hover:bg-slate-800/80 hover:text-white transition">
+              <div class="flex items-center gap-3">
+                <i class="fa-solid fa-sliders text-cyan-400 text-sm"></i>
+                <span>Settings</span>
+              </div>
+              <i class="fa-solid fa-gear text-[10px] text-slate-500"></i>
+            </button>
+          </nav>
+        </div>
+
+        <div>
+          <div class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2 px-2 flex justify-between items-center">
+            <span>Recent Sessions</span>
+            <button onclick="clearHistory()" class="text-[9px] text-rose-400 hover:underline">Clear</button>
+          </div>
+          <div class="space-y-1 text-xs text-slate-400" id="historyList"></div>
+        </div>
+      </div>
+
+      <div class="p-3 border-t border-panelBorder bg-panel">
+        <button onclick="openAuthModal()" id="userProfileBtn" class="w-full flex items-center justify-between p-2.5 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 border border-panelBorder transition">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-600 to-indigo-500 text-white flex items-center justify-center font-bold text-xs" id="userAvatar">
+              B
+            </div>
+            <div class="text-left">
+              <p class="text-xs font-semibold text-slate-200 truncate max-w-[110px]" id="userNameLabel">Guest User</p>
+              <p class="text-[9.5px] text-emerald-400 flex items-center gap-1" id="userStatusLabel">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Signed In
+              </p>
+            </div>
+          </div>
+          <i class="fa-solid fa-right-to-bracket text-slate-400 text-xs"></i>
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col relative bg-darkbg overflow-hidden">
+      <section id="view-chat" class="view-panel flex-1 flex flex-col h-full relative">
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-4 md:p-6 space-y-4 flex flex-col justify-center items-center">
+          <div id="emptyStateGraphic" class="my-auto flex flex-col items-center justify-center text-center select-none cursor-pointer" onclick="document.getElementById('chatInput').focus()">
+            <div class="bemni-3d-box relative group p-8">
+              <div class="absolute -inset-4 bg-gradient-to-r from-brand-600 via-indigo-500 to-emerald-400 rounded-full blur-3xl opacity-40 group-hover:opacity-75 transition duration-1000"></div>
+              <h1 class="bemni-3d-title text-5xl sm:text-7xl md:text-8xl font-black tracking-tight">
+                Bemni AI
+              </h1>
+            </div>
+            <p class="text-xs text-slate-400 mt-2 font-medium">Ask a question or click the voice button to start</p>
+          </div>
+        </div>
+
+        <div id="attachmentsContainer" class="px-4 py-1.5 flex flex-wrap gap-2 border-t border-panelBorder/40 bg-slate-950/60 hidden max-w-xl mx-auto w-full rounded-t-xl"></div>
+
+        <div class="p-3 pb-4 flex justify-center items-center w-full z-20">
+          <div class="w-full max-w-xl glass-card rounded-full px-3 py-1.5 shadow-2xl border border-white/10 flex items-center gap-2 relative focus-within:border-brand-500/80 transition" onclick="event.stopPropagation()">
+            <div class="relative">
+              <button onclick="toggleUploadMenu(event)" id="plusBtn" class="w-8 h-8 rounded-full bg-slate-800/90 hover:bg-brand-600 text-slate-300 hover:text-white flex items-center justify-center transition text-sm" title="Upload Photo, Camera, or Files">
+                <i class="fa-solid fa-plus transition-transform duration-200" id="plusIcon"></i>
+              </button>
+
+              <div id="uploadMenu" class="absolute bottom-12 left-0 glass-panel border border-panelBorder rounded-2xl p-2 w-56 shadow-2xl flex flex-col gap-1 hidden z-50" onclick="event.stopPropagation()">
+                <button onclick="triggerPhotoGallery(); toggleUploadMenu(event);" class="w-full hover:bg-slate-800/80 p-2.5 rounded-xl text-slate-200 hover:text-emerald-400 flex items-center gap-2.5 transition text-xs font-semibold text-left">
+                  <i class="fa-solid fa-image text-emerald-400 text-sm"></i> Photo Upload (Gallery)
+                </button>
+                <input type="file" id="photoInput" accept="image/*" multiple hidden onchange="handleFileUpload(this, 'Photo');" />
+
+                <button onclick="openCameraModal(); toggleUploadMenu(event);" class="w-full hover:bg-slate-800/80 p-2.5 rounded-xl text-slate-200 hover:text-cyan-400 flex items-center gap-2.5 transition text-xs font-semibold text-left">
+                  <i class="fa-solid fa-camera text-cyan-400 text-sm"></i> Camera Upload / ካሜራ
+                </button>
+                <input type="file" id="cameraFallbackInput" accept="image/*" capture="environment" hidden onchange="handleFileUpload(this, 'Photo');" />
+
+                <button onclick="triggerMediaFile(); toggleUploadMenu(event);" class="w-full hover:bg-slate-800/80 p-2.5 rounded-xl text-slate-200 hover:text-purple-400 flex items-center gap-2.5 transition text-xs font-semibold text-left">
+                  <i class="fa-solid fa-paperclip text-purple-400 text-sm"></i> File / Video / Media
+                </button>
+                <input type="file" id="mediaFileInput" accept="image/*,video/*,audio/*,.pdf,.doc,.txt" multiple hidden onchange="handleFileUpload(this, 'Media File');" />
+
+                <button onclick="openLiveVoiceModal(); toggleUploadMenu(event);" class="w-full hover:bg-slate-800/80 p-2.5 rounded-xl text-slate-200 hover:text-amber-400 flex items-center gap-2.5 transition text-xs font-semibold text-left">
+                  <i class="fa-solid fa-microphone text-amber-400 text-sm"></i> Voice Input / እሷ ጋር ማውራት
+                </button>
+              </div>
+            </div>
+
+            <input type="text" id="chatInput" placeholder="Ask Bemni AI..."
+              class="flex-1 bg-transparent border-none outline-none text-slate-100 text-xs sm:text-sm px-2 py-1"
+              oninput="updateActionButtonState()"
+              onkeydown="if(event.key === 'Enter') sendChatMessage()" />
+
+            <button onclick="handleActionButtonClick()" id="actionBtn" title="Live Voice Mode / እሷ ጋር ማውራት" class="w-8 h-8 rounded-full bg-gradient-to-r from-brand-600 to-indigo-600 hover:from-brand-500 hover:to-indigo-500 text-white flex items-center justify-center transition-all duration-200 flex-shrink-0 shadow-md">
+              <i class="fa-solid fa-microphone text-xs transition-transform duration-200" id="actionIcon"></i>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-photo" class="view-panel hidden flex-1 flex flex-col p-3 md:p-5 overflow-y-auto space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between border-b border-panelBorder pb-2.5 gap-2">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-wand-magic-sparkles text-emerald-400"></i> Photo Studio • Visual Canvas Suite
+            </h2>
+            <p class="text-xs text-slate-400">Filters, Adjustments, Retouch, Text Overlay & Export</p>
+          </div>
+          <button onclick="downloadStudioCanvas()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow">
+            <i class="fa-solid fa-download"></i> Export PNG
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 flex-1">
+          <div class="lg:col-span-1 glass-panel rounded-2xl p-3.5 space-y-4">
+            <div class="flex gap-1.5">
+              <input type="file" accept="image/*" id="studioImageFileInput" onchange="loadStudioImage(this)" class="hidden"/>
+              <button onclick="document.getElementById('studioImageFileInput').click()" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-panelBorder rounded-xl text-xs font-medium">Upload</button>
+              <button onclick="createBlankCanvas()" class="flex-1 py-1.5 bg-slate-900 hover:bg-slate-800 text-slate-200 border border-panelBorder rounded-xl text-xs font-medium">Blank</button>
+            </div>
+            <div>
+              <span class="text-xs text-slate-300">Brightness: <span id="pValBright">100%</span></span>
+              <input type="range" min="50" max="150" value="100" id="pRangeBright" oninput="renderStudioCanvas()" class="w-full accent-emerald-500"/>
+            </div>
+            <div>
+              <span class="text-xs text-slate-300">Contrast: <span id="pValContrast">100%</span></span>
+              <input type="range" min="50" max="150" value="100" id="pRangeContrast" oninput="renderStudioCanvas()" class="w-full accent-emerald-500"/>
+            </div>
+            <div class="flex gap-1.5">
+              <input type="text" id="studioTextOverlay" placeholder="Text..." class="flex-1 bg-slate-900 border border-panelBorder rounded-xl px-2 py-1.5 text-xs text-white outline-none"/>
+              <button onclick="addStudioText()" class="px-3 py-1.5 bg-purple-700 hover:bg-purple-600 text-white text-xs font-semibold rounded-xl">Add</button>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 glass-panel rounded-2xl p-4 flex flex-col items-center justify-center min-h-[380px] bg-slate-950/80">
+            <canvas id="studioMainCanvas" class="max-w-full max-h-[420px] rounded-xl border border-panelBorder shadow-2xl hidden"></canvas>
+            <div id="studioEmptyState" class="text-center text-slate-500 space-y-2">
+              <i class="fa-solid fa-paintbrush text-5xl opacity-30"></i>
+              <p class="text-xs">Upload an image or open a blank canvas</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-video" class="view-panel hidden flex-1 flex flex-col p-3 md:p-5 overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between border-b border-panelBorder pb-2.5">
+          <div>
+            <h2 class="text-base font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-film text-purple-400"></i> Video Studio • Multi-Track Timeline
+            </h2>
+            <p class="text-xs text-slate-400">Preview, Speed, Captions & Multi-Track Timeline</p>
+          </div>
+          <input type="file" id="videoFileInput" accept="video/*" class="hidden" onchange="loadVideoFile(this)">
+          <button onclick="document.getElementById('videoFileInput').click()" class="px-3 py-1.5 bg-purple-600 hover:bg-purple-500 text-white rounded-xl text-xs font-semibold">
+            Import Video
+          </button>
+        </div>
+
+        <div class="glass-panel rounded-2xl p-4 flex flex-col items-center justify-center min-h-[260px] bg-slate-950/90">
+          <video id="studioVideoElement" controls class="max-w-full max-h-[240px] rounded-xl border border-panelBorder hidden"></video>
+          <p id="videoPlaceholderState" class="text-xs text-slate-500">Import a video file to preview on the timeline</p>
+        </div>
+      </section>
+
+      <section id="view-voice" class="view-panel hidden flex-1 flex flex-col p-4 md:p-6 overflow-y-auto space-y-4">
+        <div class="border-b border-panelBorder pb-3">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-microphone text-amber-400"></i> Voice Studio (TTS)
+          </h2>
+        </div>
+        <div class="glass-panel rounded-2xl p-4 max-w-xl space-y-3">
+          <textarea id="ttsText" rows="3" class="w-full bg-slate-900 border border-panelBorder rounded-xl p-3 text-xs text-white outline-none" placeholder="ሰላም! Welcome to Bemni AI Voice Studio."></textarea>
+          <button onclick="generateVoiceTTS()" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs rounded-xl">
+            Speak Text
+          </button>
+        </div>
+      </section>
+
+      <section id="view-map" class="view-panel hidden flex-1 flex flex-col p-4 md:p-6 space-y-4">
+        <div class="border-b border-panelBorder pb-3">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-map-location-dot text-rose-400"></i> Google Map Studio
+          </h2>
+        </div>
+        <div class="flex gap-2">
+          <input type="text" id="mapSearchInput" placeholder="Search place (e.g. Addis Ababa, Harar)..." class="flex-1 bg-slate-900 border border-panelBorder rounded-xl px-3.5 py-2 text-xs text-white outline-none"/>
+          <button onclick="searchMapLocation()" class="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold rounded-xl">Search</button>
+        </div>
+        <div class="flex-1 glass-panel rounded-2xl overflow-hidden min-h-[300px]">
+          <iframe id="mapFrame" class="w-full h-full border-none min-h-[300px]" src="https://maps.google.com/maps?q=Addis%20Ababa&t=&z=13&ie=UTF8&iwloc=&output=embed"></iframe>
+        </div>
+      </section>
+
+      <section id="view-settings" class="view-panel hidden flex-1 flex flex-col p-4 md:p-6 overflow-y-auto space-y-4">
+        <div class="border-b border-panelBorder pb-3">
+          <h2 class="text-base font-bold text-white flex items-center gap-2">
+            <i class="fa-solid fa-sliders text-cyan-400"></i> Settings / ቅንብሮች
+          </h2>
+        </div>
+        <div class="glass-panel rounded-2xl p-4 max-w-xl space-y-4">
+          <div>
+            <label class="text-xs text-slate-400 block mb-1">Language / ቋንቋ</label>
+            <select id="prefLanguage" onchange="changeLanguage(this.value)" class="w-full bg-slate-900 border border-panelBorder rounded-xl p-2.5 text-xs text-slate-200 outline-none">
+              <option value="am" selected>አማርኛ (Amharic)</option>
+              <option value="en">English</option>
+              <option value="om">Afaan Oromoo</option>
+              <option value="ti">ትግርኛ</option>
+              <option value="ar">العربية</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+              <option value="sw">Kiswahili</option>
+            </select>
+          </div>
+          <button onclick="clearHistory()" class="px-4 py-2 bg-rose-950 text-rose-300 border border-rose-800 rounded-xl text-xs font-semibold">
+            Clear Saved History
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="authModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-50 flex items-center justify-center hidden p-4" onclick="event.stopPropagation()">
+    <div class="glass-panel border border-panelBorder rounded-2xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">User Sign In / መግቢያ</h3>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white text-xs">✕</button>
+      </div>
+      <input type="email" id="authEmail" placeholder="bemni@studio.ai" class="w-full bg-slate-900 border border-panelBorder rounded-xl p-2.5 text-xs text-white outline-none"/>
+      <button onclick="submitSignIn()" class="w-full py-2.5 bg-brand-600 hover:bg-brand-500 text-white font-semibold text-xs rounded-xl">Continue</button>
+    </div>
+  </div>
+
+  <div id="liveVoiceModal" class="fixed inset-0 bg-black/95 backdrop-blur-2xl z-50 flex flex-col items-center justify-between p-6 hidden select-none" onclick="event.stopPropagation()">
+    <div class="w-full max-w-md flex items-center justify-between text-xs text-slate-400">
+      <span id="liveVoiceHeaderTitle" class="font-bold text-slate-200">እሷ ጋር ማውራት • Live Talk</span>
+      <select id="liveVoiceLangSelect" onchange="changeLanguage(this.value)" class="bg-slate-900 border border-panelBorder rounded-xl px-2.5 py-1 text-[11px] text-slate-200 outline-none">
+        <option value="am">አማርኛ</option>
+        <option value="en">English</option>
+        <option value="om">Afaan Oromoo</option>
+        <option value="ti">ትግርኛ</option>
+        <option value="ar">العربية</option>
+        <option value="fr">Français</option>
+        <option value="es">Español</option>
+        <option value="sw">Kiswahili</option>
+      </select>
+    </div>
+
+    <div class="flex-1 flex flex-col items-center justify-center w-full max-w-lg my-auto space-y-6">
+      <div class="w-32 h-32 rounded-full bg-gradient-to-tr from-brand-600 via-indigo-500 to-cyan-400 orb-glow flex items-center justify-center cursor-pointer" onclick="toggleLiveVoiceListen()">
+        <i class="fa-solid fa-microphone text-white text-4xl"></i>
+      </div>
+      <div class="w-full glass-card rounded-2xl p-4 border border-panelBorder space-y-2">
+        <p class="text-[10px] font-bold text-brand-400 uppercase" id="labelUserSpeaker">አንተ (You):</p>
+        <p class="text-xs text-slate-200 italic" id="userSpeechTranscript">ተናገር/ሪ፣ እያዳመጥኩህ ነው...</p>
+        <p class="text-[10px] font-bold text-emerald-400 uppercase pt-2">Bemni AI:</p>
+        <p class="text-xs text-slate-100" id="aiVoiceTranscript">ሰላም! ምን ልርዳህ?</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-4">
+      <button onclick="toggleVoiceMuteTTS()" id="ttsMuteBtn" class="bg-slate-900 border border-panelBorder text-slate-300 px-4 py-2.5 rounded-full text-xs font-semibold">
+        <span id="ttsMuteText">Voice Reply On</span>
+      </button>
+      <button onclick="endLiveVoiceCall()" class="bg-rose-600 hover:bg-rose-500 text-white px-6 py-2.5 rounded-full text-xs font-bold">
+        <span id="endCallText">ዝጋ</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="cameraModal" class="fixed inset-0 bg-black/90 backdrop-blur-md z-50 flex items-center justify-center hidden p-4" onclick="event.stopPropagation()">
+    <div class="glass-panel border border-panelBorder rounded-2xl w-full max-w-md p-4 space-y-4 flex flex-col items-center">
+      <div class="w-full flex items-center justify-between">
+        <h3 class="text-xs font-bold text-white">Camera Photo Capture / ፎቶ አንሳ</h3>
+        <button onclick="closeCameraModal()" class="text-slate-400 hover:text-white text-xs">✕</button>
+      </div>
+      <video id="cameraVideo" autoplay playsinline class="w-full aspect-video bg-black rounded-xl object-cover"></video>
+      <canvas id="cameraCanvas" class="hidden"></canvas>
+      <div class="w-full flex items-center justify-between">
+        <button onclick="triggerCameraFallback()" class="text-[11px] text-slate-400 underline">System Camera</button>
+        <button onclick="captureCameraPhoto()" class="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-xs rounded-xl">Capture</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed bottom-16 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    let attachments = [];
+    let cameraStream = null;
+    let isLiveVoiceActive = false;
+    let liveSpeechRecognition = null;
+    let isTTSMuted = false;
+    let currentLang = 'am';
+    let activeThinkingMode = 'standard';
+    let activeThinkingLabel = 'Standard Reasoning';
+    let chatHistorySessions = JSON.parse(localStorage.getItem('bemni_chat_history') || '[]');
+    let currentSessionHistory = [];
+    let studioImg = null;
+    let studioLayers = [];
+
+    const apiKey = "";
+    const GEMINI_MODEL = "gemini-3-flash-preview";
+
+    const langCodes = {
+      'am': 'am-ET', 'en': 'en-US', 'om': 'om-ET', 'ti': 'ti-ET',
+      'ar': 'ar-SA', 'fr': 'fr-FR', 'es': 'es-ES', 'sw': 'sw-KE'
+    };
+
+    const i18n = {
+      'am': { userLabel: 'አንተ (You)', welcomeAi: 'ሰላም! እያዳመጥኩህ ነው፣ ምን ልርዳህ?', askPlaceholder: 'ለ Bemni AI ጥያቄ አስገባ...', endTalk: 'ዝጋ', liveTitle: 'እሷ ጋር ማውራት • Live Talk' },
+      'en': { userLabel: 'You', welcomeAi: 'Hello! I am listening, how can I help you?', askPlaceholder: 'Ask Bemni AI...', endTalk: 'End Talk', liveTitle: 'Live Voice Talk' }
+    };
+
+    window.onload = function() {
+      renderHistoryList();
+      changeLanguage(currentLang);
+    };
+
+    function closeAllDropdowns() {
+      document.getElementById('uploadMenu')?.classList.add('hidden');
+      document.getElementById('thinkingMenu')?.classList.add('hidden');
+      document.getElementById('plusIcon')?.classList.remove('rotate-45');
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = 'toast-anim pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-semibold shadow-2xl border bg-slate-900/95 border-panelBorder text-slate-100';
+      toast.textContent = msg;
+      container.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+
+    function toggleThinkingMenu(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('thinkingMenu').classList.toggle('hidden');
+    }
+
+    function selectThinkingMode(modeKey, label, e) {
+      if (e) e.stopPropagation();
+      activeThinkingMode = modeKey;
+      activeThinkingLabel = label;
+      document.getElementById('currentThinkingLabel').textContent = label;
+      document.getElementById('thinkingMenu').classList.add('hidden');
+      showToast(`Mode: ${label}`);
+    }
+
+    function changeLanguage(langKey) {
+      currentLang = langKey;
+      const dict = i18n[langKey] || i18n['en'];
+      document.getElementById('prefLanguage').value = langKey;
+      document.getElementById('liveVoiceLangSelect').value = langKey;
+      document.getElementById('labelUserSpeaker').textContent = dict.userLabel + ':';
+      document.getElementById('aiVoiceTranscript').textContent = dict.welcomeAi;
+      document.getElementById('endCallText').textContent = dict.endTalk;
+      document.getElementById('liveVoiceHeaderTitle').textContent = dict.liveTitle;
+      const chatInput = document.getElementById('chatInput');
+      if (chatInput) chatInput.placeholder = dict.askPlaceholder;
+    }
+
+    function toggleUploadMenu(e) {
+      if (e) e.stopPropagation();
+      const menu = document.getElementById('uploadMenu');
+      const icon = document.getElementById('plusIcon');
+      menu.classList.toggle('hidden');
+      icon.classList.toggle('rotate-45', !menu.classList.contains('hidden'));
+    }
+
+    function triggerPhotoGallery() { document.getElementById('photoInput').click(); }
+    function triggerMediaFile() { document.getElementById('mediaFileInput').click(); }
+
+    function switchView(viewId, btnEl) {
+      document.querySelectorAll('.view-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById('view-' + viewId).classList.remove('hidden');
+      document.querySelectorAll('.nav-btn').forEach(b => {
+        b.classList.remove('active', 'bg-brand-600', 'text-white', 'shadow-lg');
+        b.classList.add('text-slate-300');
+      });
+      btnEl = btnEl || document.getElementById('nav-' + viewId);
+      if (btnEl) {
+        btnEl.classList.add('active', 'bg-brand-600', 'text-white', 'shadow-lg');
+        btnEl.classList.remove('text-slate-300');
+      }
+      if (window.innerWidth < 768) {
+        document.getElementById('sidebar').classList.add('-translate-x-full');
+      }
+    }
+
+    function toggleSidebar(e) {
+      if (e) e.stopPropagation();
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function createNewPage() {
+      attachments = [];
+      currentSessionHistory = [];
+      renderAttachments();
+      const input = document.getElementById('chatInput');
+      if (input) input.value = '';
+      updateActionButtonState();
+      const box = document.getElementById('chatMessages');
+      box.classList.add('justify-center', 'items-center');
+      box.innerHTML = `
+        <div id="emptyStateGraphic" class="my-auto flex flex-col items-center justify-center text-center select-none cursor-pointer" onclick="document.getElementById('chatInput').focus()">
+          <div class="bemni-3d-box relative group p-8">
+            <div class="absolute -inset-4 bg-gradient-to-r from-brand-600 via-indigo-500 to-emerald-400 rounded-full blur-3xl opacity-40"></div>
+            <h1 class="bemni-3d-title text-5xl sm:text-7xl md:text-8xl font-black tracking-tight">Bemni AI</h1>
+          </div>
+          <p class="text-xs text-slate-400 mt-2 font-medium">Ask a question or click the voice button to start</p>
+        </div>`;
+      switchView('chat', document.getElementById('nav-chat'));
+      showToast('አዲስ ገጽ ተከፍቷል');
+    }
+
+    function handleFileUpload(input, labelType) {
+      if (!input.files) return;
+      Array.from(input.files).forEach(file => {
+        const item = { name: file.name, type: labelType, file, preview: null };
+        if (file.type.startsWith('image/')) {
+          const reader = new FileReader();
+          reader.onload = (e) => { item.preview = e.target.result; renderAttachments(); };
+          reader.readAsDataURL(file);
+        }
+        attachments.push(item);
+      });
+      renderAttachments();
+      input.value = '';
+    }
+
+    async function openCameraModal() {
+      const modal = document.getElementById('cameraModal');
+      const video = document.getElementById('cameraVideo');
+      modal.classList.remove('hidden');
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+          video.srcObject = cameraStream;
+        } catch (_) { triggerCameraFallback(); }
+      } else { triggerCameraFallback(); }
+    }
+
+    function triggerCameraFallback() { closeCameraModal(); document.getElementById('cameraFallbackInput').click(); }
+
+    function captureCameraPhoto() {
+      const video = document.getElementById('cameraVideo');
+      const canvas = document.getElementById('cameraCanvas');
+      if (!video || !video.videoWidth) { triggerCameraFallback(); return; }
+      canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      attachments.push({ name: `Camera_${Date.now()}.jpg`, type: 'Photo', preview: canvas.toDataURL('image/jpeg') });
+      closeCameraModal();
+      renderAttachments();
+    }
+
+    function closeCameraModal() {
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+      document.getElementById('cameraModal').classList.add('hidden');
+    }
+
+    function renderAttachments() {
+      const container = document.getElementById('attachmentsContainer');
+      if (attachments.length === 0) { container.classList.add('hidden'); updateActionButtonState(); return; }
+      container.classList.remove('hidden');
+      container.innerHTML = attachments.map((att, i) => `
+        <div class="bg-slate-800 border border-slate-700 text-slate-200 text-xs px-2 py-1 rounded-xl flex items-center gap-2">
+          <span class="max-w-[120px] truncate text-[11px]">${att.name}</span>
+          <button onclick="attachments.splice(${i},1);renderAttachments();" class="text-slate-400 hover:text-rose-400">✕</button>
+        </div>
+      `).join('');
+      updateActionButtonState();
+    }
+
+    function updateActionButtonState() {
+      const input = document.getElementById('chatInput');
+      const actionBtn = document.getElementById('actionBtn');
+      const actionIcon = document.getElementById('actionIcon');
+      const hasContent = (input && input.value.trim().length > 0) || attachments.length > 0;
+      if (hasContent) {
+        actionIcon.className = 'fa-solid fa-paper-plane text-xs';
+        actionBtn.classList.remove('from-brand-600', 'to-indigo-600');
+        actionBtn.classList.add('from-emerald-500', 'to-teal-600');
+      } else {
+        actionIcon.className = 'fa-solid fa-microphone text-xs';
+        actionBtn.classList.remove('from-emerald-500', 'to-teal-600');
+        actionBtn.classList.add('from-brand-600', 'to-indigo-600');
+      }
+    }
+
+    function handleActionButtonClick() {
+      const input = document.getElementById('chatInput');
+      if ((input && input.value.trim().length > 0) || attachments.length > 0) sendChatMessage();
+      else openLiveVoiceModal();
+    }
+
+    function openLiveVoiceModal() { isLiveVoiceActive = true; document.getElementById('liveVoiceModal').classList.remove('hidden'); startLiveVoiceRecognition(); }
+    function endLiveVoiceCall() {
+      isLiveVoiceActive = false;
+      try { liveSpeechRecognition?.stop(); } catch (_) {}
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('liveVoiceModal').classList.add('hidden');
+    }
+
+    function toggleVoiceMuteTTS() {
+      isTTSMuted = !isTTSMuted;
+      document.getElementById('ttsMuteText').textContent = isTTSMuted ? 'Voice Muted' : 'Voice Reply On';
+    }
+
+    function startLiveVoiceRecognition() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) return;
+      liveSpeechRecognition = new SR();
+      liveSpeechRecognition.lang = langCodes[currentLang] || 'am-ET';
+      liveSpeechRecognition.onresult = (e) => {
+        const transcript = e.results[0][0].transcript;
+        document.getElementById('userSpeechTranscript').textContent = transcript;
+        if (e.results[0].isFinal) handleLiveVoiceQuery(transcript);
+      };
+      try { liveSpeechRecognition.start(); } catch (_) {}
+    }
+
+    function toggleLiveVoiceListen() { if (isLiveVoiceActive) startLiveVoiceRecognition(); }
+
+    function renderMarkdown(text) {
+      return (text || '')
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/\n/g, '<br/>');
+    }
+
+    async function callGeminiAPI(promptText, images = [], historyTurns = []) {
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+      const contents = historyTurns.map(t => ({ role: t.role, parts: [{ text: t.text }] }));
+      const parts = [];
+      if (promptText) parts.push({ text: promptText });
+      for (const img of images) {
+        if (img.preview && img.preview.startsWith('data:')) {
+          const mimeType = img.preview.substring(img.preview.indexOf(':') + 1, img.preview.indexOf(';'));
+          const data = img.preview.substring(img.preview.indexOf(',') + 1);
+          parts.push({ inlineData: { mimeType: mimeType || 'image/jpeg', data } });
+        }
+      }
+      if (parts.length === 0) parts.push({ text: "Hello" });
+      contents.push({ role: 'user', parts });
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents,
+            systemInstruction: { parts: [{ text: `You are Bemni AI. Mode: ${activeThinkingLabel}.` }] }
+          })
+        });
+        const data = await res.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || "No response.";
+      } catch (err) {
+        return `Error: ${err.message}`;
+      }
+    }
+
+    async function handleLiveVoiceQuery(userText) {
+      if (!userText.trim()) return;
+      document.getElementById('aiVoiceTranscript').textContent = "...";
+      const aiReply = await callGeminiAPI(userText, [], currentSessionHistory);
+      document.getElementById('aiVoiceTranscript').textContent = aiReply;
+      if (!isTTSMuted && 'speechSynthesis' in window) {
+        const ut = new SpeechSynthesisUtterance(aiReply);
+        ut.lang = langCodes[currentLang] || 'en-US';
+        window.speechSynthesis.speak(ut);
+      }
+    }
+
+    async function sendChatMessage() {
+      const input = document.getElementById('chatInput');
+      const text = input.value.trim();
+      if (!text && attachments.length === 0) return;
+
+      const chatBox = document.getElementById('chatMessages');
+      document.getElementById('emptyStateGraphic')?.remove();
+      chatBox.classList.remove('justify-center', 'items-center');
+
+      chatBox.innerHTML += `
+        <div class="flex gap-3 max-w-3xl justify-end ml-auto w-full">
+          <div class="bg-gradient-to-r from-brand-600 to-indigo-600 text-white rounded-2xl rounded-tr-none p-3 text-xs sm:text-sm">${text || '(Media)'}</div>
+        </div>`;
+
+      const imgs = [...attachments];
+      input.value = ''; attachments = []; renderAttachments(); updateActionButtonState();
+      saveToHistory(text || 'Chat');
+
+      const replyText = await callGeminiAPI(text, imgs, currentSessionHistory);
+      currentSessionHistory.push({ role: 'user', text: text || '[Media]' }, { role: 'model', text: replyText });
+
+      chatBox.innerHTML += `
+        <div class="flex gap-3 max-w-3xl w-full">
+          <div class="w-8 h-8 rounded-xl bg-brand-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">AI</div>
+          <div class="glass-card rounded-2xl rounded-tl-none p-4 text-xs sm:text-sm text-slate-200 w-full">${renderMarkdown(replyText)}</div>
+        </div>`;
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function loadStudioImage(input) {
+      if (!input.files || !input.files[0]) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        studioImg = new Image();
+        studioImg.onload = () => {
+          document.getElementById('studioMainCanvas').classList.remove('hidden');
+          document.getElementById('studioEmptyState').classList.add('hidden');
+          renderStudioCanvas();
+        };
+        studioImg.src = e.target.result;
+      };
+      reader.readAsDataURL(input.files[0]);
+    }
+
+    function createBlankCanvas() {
+      const c = document.getElementById('studioMainCanvas');
+      c.width = 500; c.height = 350;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 500, 350);
+      studioImg = new Image();
+      studioImg.onload = () => {
+        c.classList.remove('hidden');
+        document.getElementById('studioEmptyState').classList.add('hidden');
+        renderStudioCanvas();
+      };
+      studioImg.src = c.toDataURL();
+    }
+
+    function renderStudioCanvas() {
+      const c = document.getElementById('studioMainCanvas');
+      if (!c || !studioImg) return;
+      const ctx = c.getContext('2d');
+      c.width = studioImg.width || 500; c.height = studioImg.height || 350;
+      const b = document.getElementById('pRangeBright').value;
+      const ct = document.getElementById('pRangeContrast').value;
+      document.getElementById('pValBright').textContent = b + '%';
+      document.getElementById('pValContrast').textContent = ct + '%';
+      ctx.filter = `brightness(${b}%) contrast(${ct}%)`;
+      ctx.drawImage(studioImg, 0, 0);
+      ctx.filter = 'none';
+      studioLayers.forEach(l => {
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 24px sans-serif';
+        ctx.fillText(l.text, 40, 60);
+      });
+    }
+
+    function addStudioText() {
+      const t = document.getElementById('studioTextOverlay').value.trim();
+      if (!t) return;
+      studioLayers.push({ text: t });
+      renderStudioCanvas();
+    }
+
+    function downloadStudioCanvas() {
+      const c = document.getElementById('studioMainCanvas');
+      if (!c || c.classList.contains('hidden')) return;
+      const a = document.createElement('a');
+      a.download = 'Bemni_Studio.png';
+      a.href = c.toDataURL();
+      a.click();
+    }
+
+    function loadVideoFile(input) {
+      if (!input.files || !input.files[0]) return;
+      const v = document.getElementById('studioVideoElement');
+      v.src = URL.createObjectURL(input.files[0]);
+      v.classList.remove('hidden');
+      document.getElementById('videoPlaceholderState').classList.add('hidden');
+    }
+
+    function generateVoiceTTS() {
+      const t = document.getElementById('ttsText').value.trim() || 'ሰላም! Welcome to Bemni AI.';
+      if ('speechSynthesis' in window) {
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = langCodes[currentLang] || 'en-US';
+        window.speechSynthesis.speak(u);
+      }
+    }
+
+    function searchMapLocation() {
+      const q = encodeURIComponent(document.getElementById('mapSearchInput').value.trim() || 'Addis Ababa');
+      document.getElementById('mapFrame').src = `https://maps.google.com/maps?q=${q}&t=&z=13&ie=UTF8&iwloc=&output=embed`;
+    }
+
+    function saveToHistory(title) {
+      chatHistorySessions.unshift({ title, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+      chatHistorySessions = chatHistorySessions.slice(0, 10);
+      localStorage.setItem('bemni_chat_history', JSON.stringify(chatHistorySessions));
+      renderHistoryList();
+    }
+
+    function renderHistoryList() {
+      const list = document.getElementById('historyList');
+      if (!list) return;
+      if (chatHistorySessions.length === 0) {
+        list.innerHTML = `<p class="text-[10px] text-slate-500 italic px-2">No history yet</p>`;
+        return;
+      }
+      list.innerHTML = chatHistorySessions.map(s => `
+        <div onclick="createNewPage()" class="px-2.5 py-1.5 rounded-lg hover:bg-slate-800 cursor-pointer truncate flex items-center justify-between text-slate-300">
+          <span class="truncate max-w-[130px]">${s.title}</span>
+          <span class="text-[9px] text-slate-500">${s.time}</span>
+        </div>
+      `).join('');
+    }
+
+    function clearHistory() {
+      chatHistorySessions = [];
+      localStorage.removeItem('bemni_chat_history');
+      renderHistoryList();
+      showToast('ታሪክ ጸድቷል');
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.remove('hidden'); }
+    function closeAuthModal() { document.getElementById('authModal').classList.add('hidden'); }
+    function submitSignIn() {
+      const email = document.getElementById('authEmail').value.trim() || 'User';
+      document.getElementById('userNameLabel').textContent = email;
+      document.getElementById('userAvatar').textContent = email.charAt(0).toUpperCase();
+      closeAuthModal();
+    }
+  </script>
+</body>
+</html>
